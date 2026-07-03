@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ATABAY - نظام إدارة المخزن</title>
+<meta name="theme-color" content="#2a7f7e">
+<style>
+    :root{
+        --teal-deep:#2a7f7e;
+        --teal:#4fb3ac;
+        --mint:#bfe9e1;
+        --cream:#f6fbfa;
+        --coral:#ff9f80;
+        --ink:#2c3e44;
+        --danger:#c0392b;
+        --shadow:0 8px 24px rgba(42,127,126,0.12);
+    }
+    *{box-sizing:border-box;}
+    body{
+        font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background:linear-gradient(160deg,var(--cream) 0%, #eaf6f3 60%, var(--mint) 100%);
+        margin:0; padding:20px; min-height:100vh; color:var(--ink);
+    }
+    .hidden{ display:none !important; }
+
+    /* ===== شاشة تسجيل الدخول ===== */
+    #loginScreen{
+        max-width:380px; margin:60px auto; background:rgba(255,255,255,0.95);
+        padding:30px 24px; border-radius:18px; box-shadow:var(--shadow); text-align:center;
+    }
+    #loginScreen .logo{
+        width:64px; height:64px; margin:0 auto 12px; border-radius:50%;
+        background:radial-gradient(circle at 35% 30%, #ffffff, var(--mint) 40%, var(--teal) 100%);
+        display:flex; align-items:center; justify-content:center; font-size:30px; color:var(--teal-deep);
+        box-shadow:0 6px 16px rgba(42,127,126,0.3);
+    }
+    #loginScreen h2{ color:var(--teal-deep); margin:4px 0 20px; }
+    #loginScreen input{
+        width:100%; padding:12px; margin-bottom:12px; border:1.5px solid #d4ece8;
+        border-radius:8px; font-size:15px; background:#fbfffe;
+    }
+    #loginScreen input:focus{ outline:none; border-color:var(--teal); box-shadow:0 0 0 3px rgba(79,179,172,0.18); }
+    #loginError{ color:var(--danger); font-size:13px; margin-top:8px; min-height:18px; }
+
+    /* ===== الحاوية الرئيسية ===== */
+    .container{
+        max-width:640px; margin:auto; background:rgba(255,255,255,0.92);
+        padding:24px; border-radius:18px; box-shadow:var(--shadow);
+    }
+    .top-bar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+    .top-bar .who{ font-size:14px; color:#5a7a78; }
+    .top-bar .who strong{ color:var(--teal-deep); }
+    .logout-btn{
+        background:#fde8e4; color:var(--danger); border:none; padding:8px 14px;
+        border-radius:8px; font-size:13px; font-weight:600; cursor:pointer;
+    }
+
+    h1{ text-align:center; color:var(--ink); margin:6px 0 18px; font-size:19px; font-weight:700; }
+
+    .tabs{ display:flex; justify-content:space-around; margin-bottom:20px; gap:8px; }
+    .tab-btn{
+        padding:10px 14px; border:none; background:#e3f2ef; color:var(--teal-deep);
+        cursor:pointer; border-radius:10px; font-size:15px; width:33%; font-weight:600;
+    }
+    .tab-btn.active{ background:linear-gradient(135deg,var(--teal),var(--teal-deep)); color:#fff; }
+
+    .section{ display:none; }
+    .section.active{ display:block; }
+
+    .form-group{ margin-bottom:15px; position:relative; }
+    label{ display:block; margin-bottom:5px; font-weight:600; color:var(--teal-deep); }
+    input{
+        width:100%; padding:11px; border:1.5px solid #d4ece8; border-radius:8px;
+        font-size:15px; background:#fbfffe;
+    }
+    input:focus{ outline:none; border-color:var(--teal); box-shadow:0 0 0 3px rgba(79,179,172,0.18); }
+
+    .suggestions-box{
+        display:none; position:absolute; top:100%; right:0; left:0; z-index:30;
+        background:#ffffff; border:1.5px solid var(--teal); border-radius:8px;
+        margin-top:4px; max-height:190px; overflow-y:auto; box-shadow:0 10px 24px rgba(42,127,126,0.22);
+    }
+    .suggestion-item{
+        padding:10px 12px; cursor:pointer; font-size:14px; display:flex;
+        justify-content:space-between; border-bottom:1px solid #eef7f5;
+    }
+    .suggestion-item:last-child{ border-bottom:none; }
+    .suggestion-item:hover{ background:#eafaf6; }
+    .sugg-qty{ color:#5a7a78; font-size:12px; }
+
+    button.submit-btn{
+        width:100%; padding:13px; background:linear-gradient(135deg,var(--teal),var(--teal-deep));
+        color:white; border:none; border-radius:9px; font-size:16px; cursor:pointer;
+        margin-top:8px; font-weight:700;
+    }
+    button:active{ transform:scale(0.97); }
+
+    .table-wrap{ overflow-x:auto; -webkit-overflow-scrolling:touch; }
+    table{ width:100%; min-width:420px; border-collapse:collapse; margin-top:15px; border-radius:10px; overflow:hidden; }
+    th, td{ border:1px solid #e1f0ed; padding:10px; text-align:center; }
+    th{ background:var(--teal-deep); color:white; }
+    tbody tr:nth-child(even){ background:#f3fbf9; }
+    tbody tr{ background:#fff; }
+
+    .loading{ text-align:center; color:var(--teal-deep); font-weight:600; margin:10px 0; }
+    .empty-msg{ text-align:center; color:#9ca3af; padding:20px; font-style:italic; }
+
+    .success-flash{
+        position:fixed; top:20px; left:50%; transform:translateX(-50%) translateY(-30px);
+        background:linear-gradient(135deg,var(--teal),var(--teal-deep)); color:#fff;
+        padding:14px 26px; border-radius:30px; font-weight:700; box-shadow:0 8px 20px rgba(0,0,0,0.2);
+        opacity:0; z-index:100; pointer-events:none; transition:all 0.4s ease; max-width:90%; text-align:center;
+    }
+    .success-flash.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+    .staff-note{ text-align:center; color:#5a7a78; font-size:13px; margin-top:16px; }
+
+    @media (max-width:768px){
+        body{ padding:10px; }
+        .container{ padding:16px; }
+        h1{ font-size:16px; }
+        .tab-btn{ font-size:13px; padding:9px 6px; }
+        label{ font-size:13px; }
+        input{ font-size:14px; padding:10px; }
+        button.submit-btn{ font-size:14px; padding:12px; }
+        table{ font-size:13px; min-width:380px; }
+        th, td{ padding:8px 6px; }
+    }
+    @media (max-width:380px){
+        .container{ padding:10px; }
+        h1{ font-size:14px; }
+        .tab-btn{ font-size:11px; padding:7px 3px; }
+        table{ font-size:11px; min-width:340px; }
+        th, td{ padding:6px 4px; }
+    }
+</style>
+</head>
+<body>
+
+<div id="successFlash" class="success-flash"></div>
+
+<!-- ===== شاشة تسجيل الدخول ===== -->
+<div id="loginScreen">
+    <div class="logo">⚕</div>
+    <h2>ATABAY</h2>
+    <input type="email" id="loginEmail" placeholder="البريد الإلكتروني" autocomplete="username">
+    <input type="password" id="loginPassword" placeholder="كلمة المرور" autocomplete="current-password">
+    <button class="submit-btn" onclick="doLogin()">تسجيل الدخول</button>
+    <div id="loginError"></div>
+</div>
+
+<!-- ===== التطبيق الرئيسي ===== -->
+<div id="mainApp" class="container hidden">
+    <div class="top-bar">
+        <div class="who">أهلاً <strong id="userNameDisplay"></strong> <span id="userRoleBadge"></span></div>
+        <button class="logout-btn" onclick="doLogout()">خروج</button>
+    </div>
+
+    <h1>نظام إدارة المخزن والمبيعات</h1>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="showSection('stock', event)">المخزن</button>
+        <button class="tab-btn" id="incomingTabBtn" onclick="showSection('incoming', event)">الوارد</button>
+        <button class="tab-btn" id="outgoingTabBtn" onclick="showSection('outgoing', event)">الصادر</button>
+    </div>
+
+    <div id="statusMessage" class="loading hidden">⏳ جاري المزامنة...</div>
+
+    <div id="stock" class="section active">
+        <h2>الأصناف المتوفرة في المخزن</h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>اسم الصنف</th><th>الكمية المتوفرة</th><th>تاريخ الانتهاء</th></tr></thead>
+                <tbody id="stockTableBody">
+                    <tr><td colspan="3">جاري تحميل البيانات...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="staff-note" id="staffNote">أنت تشاهد المخزون فقط. لإضافة وارد أو تسجيل صادر، تواصل مع المسؤول.</p>
+    </div>
+
+    <div id="incoming" class="section">
+        <h2>تسجيل صنف وارد جديد (شراء)</h2>
+        <div class="form-group">
+            <label>اسم الصنف:</label>
+            <input type="text" id="inName" autocomplete="off">
+            <div id="inSuggestions" class="suggestions-box"></div>
+        </div>
+        <div class="form-group">
+            <label>الكمية المستلمة:</label>
+            <input type="number" id="inQty" min="1">
+        </div>
+        <div class="form-group">
+            <label>تاريخ الانتهاء:</label>
+            <input type="date" id="inDate">
+        </div>
+        <button class="submit-btn" onclick="addIncoming()">حفظ الوارد ومزامنة المخزن</button>
+    </div>
+
+    <div id="outgoing" class="section">
+        <h2>تسجيل مبيعات (صادر)</h2>
+        <div class="form-group">
+            <label>اسم الصنف:</label>
+            <input type="text" id="outName" autocomplete="off">
+            <div id="outSuggestions" class="suggestions-box"></div>
+        </div>
+        <div class="form-group">
+            <label>الكمية:</label>
+            <input type="number" id="outQty" min="1">
+        </div>
+        <button class="submit-btn" style="background:linear-gradient(135deg,#9b6fd6,#6a4c9c);" onclick="addToCart()">➕ إضافة للقائمة</button>
+
+        <div class="table-wrap">
+            <table style="margin-top:20px;">
+                <thead><tr><th>الصنف</th><th>الكمية</th><th>حذف</th></tr></thead>
+                <tbody id="cartTableBody"><tr><td colspan="3">القائمة فارغة</td></tr></tbody>
+            </table>
+        </div>
+
+        <div class="form-group" style="margin-top:20px;">
+            <label>اسم المشتري / الصيدلية / الجهة:</label>
+            <input type="text" id="buyerName">
+        </div>
+        <button class="submit-btn" style="background:linear-gradient(135deg,var(--coral),#e8714e);" onclick="confirmSale()">✅ تأكيد البيع لكل القائمة</button>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+    import {
+        getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+    import {
+        getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, collection,
+        onSnapshot, increment, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyAobEZb5Rr-vlbI9n43eSMxJF5bPhKYmAU",
+        authDomain: "atabay-inventory.firebaseapp.com",
+        projectId: "atabay-inventory",
+        storageBucket: "atabay-inventory.firebasestorage.app",
+        messagingSenderId: "286217330968",
+        appId: "1:286217330968:web:11c2523c4d6c70546cbe6d",
+        measurementId: "G-S18PX212SS"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let inventory = [];
+    let cart = [];
+    let currentUser = null;
+    let currentRole = null;
+    let unsubscribeInventory = null;
+
+    // ===== تسجيل الدخول =====
+    window.doLogin = async function () {
+        const email = document.getElementById('loginEmail').value.trim();
+        const password = document.getElementById('loginPassword').value;
+        const errBox = document.getElementById('loginError');
+        errBox.textContent = '';
+        if (!email || !password) { errBox.textContent = 'أدخل البريد وكلمة المرور'; return; }
+        try {
+            await signInWithEmailAndPassword(auth, email, password);
+        } catch (e) {
+            errBox.textContent = 'فشل تسجيل الدخول: تأكد من البريد وكلمة المرور';
+        }
+    };
+
+    window.doLogout = async function () {
+        if (unsubscribeInventory) unsubscribeInventory();
+        await signOut(auth);
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            currentUser = user;
+            const userDocSnap = await getDoc(doc(db, 'users', user.uid));
+            if (userDocSnap.exists()) {
+                const data = userDocSnap.data();
+                currentRole = (data.role || 'staff').toLowerCase();
+                document.getElementById('userNameDisplay').textContent = data.name || user.email;
+                document.getElementById('userRoleBadge').textContent = currentRole === 'admin' ? '(مسؤول)' : '(موظف)';
+            } else {
+                currentRole = 'staff';
+                document.getElementById('userNameDisplay').textContent = user.email;
+                document.getElementById('userRoleBadge').textContent = '(موظف)';
+            }
+            applyRoleUI();
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            startInventoryListener();
+        } else {
+            currentUser = null;
+            currentRole = null;
+            if (unsubscribeInventory) unsubscribeInventory();
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('mainApp').classList.add('hidden');
+        }
+    });
+
+    function applyRoleUI() {
+        const incomingBtn = document.getElementById('incomingTabBtn');
+        const outgoingBtn = document.getElementById('outgoingTabBtn');
+        const staffNote = document.getElementById('staffNote');
+        if (currentRole === 'admin') {
+            incomingBtn.classList.remove('hidden');
+            outgoingBtn.classList.remove('hidden');
+            staffNote.classList.add('hidden');
+        } else {
+            incomingBtn.classList.add('hidden');
+            outgoingBtn.classList.add('hidden');
+            staffNote.classList.remove('hidden');
+        }
+    }
+
+    window.showSection = function (sectionId, evt) {
+        if (sectionId !== 'stock' && currentRole !== 'admin') return;
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(sectionId).classList.add('active');
+        evt.currentTarget.classList.add('active');
+    };
+
+    function flashSuccess(message) {
+        const el = document.getElementById('successFlash');
+        el.textContent = "✓ " + message;
+        el.classList.add('show');
+        setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function toggleLoading(show) {
+        document.getElementById('statusMessage').classList.toggle('hidden', !show);
+    }
+
+    function sortInventory(arr) {
+        return arr.sort((a, b) =>
+            String(a.name).localeCompare(String(b.name), ['ar', 'en'], { sensitivity: 'base', numeric: true })
+        );
+    }
+
+    // ===== الاستماع اللحظي لتغييرات المخزون =====
+    function startInventoryListener() {
+        if (unsubscribeInventory) unsubscribeInventory();
+        unsubscribeInventory = onSnapshot(collection(db, 'inventory'), (snapshot) => {
+            inventory = [];
+            snapshot.forEach(docSnap => {
+                const d = docSnap.data();
+                inventory.push({ id: docSnap.id, name: d.name, quantity: d.quantity, expiry: d.expiry });
+            });
+            sortInventory(inventory);
+            renderTable();
+        }, (error) => {
+            console.error(error);
+        });
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById('stockTableBody');
+        if (inventory.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="3">المخزن فارغ حالياً.</td></tr>`;
+            return;
+        }
+        tbody.innerHTML = inventory.map(item => `
+            <tr>
+                <td>${escapeHtml(item.name)}</td>
+                <td><strong>${item.quantity}</strong></td>
+                <td>${item.expiry || '---'}</td>
+            </tr>
+        `).join('');
+    }
+
+    function escapeHtml(str) {
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function itemDocId(name) {
+        return name.trim().replace(/\//g, '-');
+    }
+
+    // ===== أدوات الاقتراحات =====
+    function renderSuggestions(boxEl, matches, targetInputId) {
+        if (!matches.length) { boxEl.style.display = 'none'; boxEl.innerHTML = ''; return; }
+        boxEl.innerHTML = matches.map(item => `
+            <div class="suggestion-item" data-name="${escapeHtml(item.name)}">
+                <span>${escapeHtml(item.name)}</span>
+                <span class="sugg-qty">متوفر: ${item.quantity}</span>
+            </div>
+        `).join('');
+        boxEl.style.display = 'block';
+        boxEl.querySelectorAll('.suggestion-item').forEach(el => {
+            el.addEventListener('click', () => {
+                document.getElementById(targetInputId).value = el.getAttribute('data-name');
+                boxEl.style.display = 'none';
+            });
+        });
+    }
+
+    function handleSuggestInput(inputId, boxId) {
+        const input = document.getElementById(inputId);
+        const box = document.getElementById(boxId);
+        const query = input.value.trim().toLowerCase();
+        if (!query) { box.style.display = 'none'; box.innerHTML = ''; return; }
+        const matches = inventory.filter(i => i.name.toLowerCase().includes(query)).slice(0, 8);
+        renderSuggestions(box, matches, inputId);
+    }
+
+    document.getElementById('inName').addEventListener('input', () => handleSuggestInput('inName', 'inSuggestions'));
+    document.getElementById('outName').addEventListener('input', () => handleSuggestInput('outName', 'outSuggestions'));
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('#inName') && !e.target.closest('#inSuggestions')) document.getElementById('inSuggestions').style.display = 'none';
+        if (!e.target.closest('#outName') && !e.target.closest('#outSuggestions')) document.getElementById('outSuggestions').style.display = 'none';
+    });
+
+    // ===== الوارد (يُسجَّل بالمخزون + في ورقة purchases) =====
+    window.addIncoming = async function () {
+        if (currentRole !== 'admin') return;
+        const name = document.getElementById('inName').value.trim();
+        const qty = parseInt(document.getElementById('inQty').value);
+        const date = document.getElementById('inDate').value;
+        if (!name || !qty || !date) { alert('الرجاء إدخال كافة البيانات!'); return; }
+
+        toggleLoading(true);
+        try {
+            const id = itemDocId(name);
+            const itemRef = doc(db, 'inventory', id);
+            const existing = await getDoc(itemRef);
+            if (existing.exists()) {
+                await updateDoc(itemRef, { quantity: increment(qty), expiry: date });
+            } else {
+                await setDoc(itemRef, { name, quantity: qty, expiry: date });
+            }
+
+            // تسجيل الوارد كعملية شراء في ورقة purchases
+            await addDoc(collection(db, 'purchases'), {
+                itemName: name,
+                quantity: qty,
+                expiry: date,
+                date: serverTimestamp(),
+                addedBy: currentUser.uid,
+                addedByName: currentUser.email
+            });
+
+            flashSuccess('تم حفظ الوارد بنجاح!');
+            document.getElementById('inName').value = '';
+            document.getElementById('inQty').value = '';
+            document.getElementById('inDate').value = '';
+        } catch (e) {
+            console.error(e);
+            alert('حدث خطأ أثناء الحفظ!');
+        } finally {
+            toggleLoading(false);
+        }
+    };
+
+    // ===== الصادر (سلة) =====
+    window.addToCart = function () {
+        if (currentRole !== 'admin') return;
+        const name = document.getElementById('outName').value.trim();
+        const qty = parseInt(document.getElementById('outQty').value);
+        if (!name || !qty || qty <= 0) { alert('أدخل اسم الصنف والكمية بشكل صحيح!'); return; }
+
+        const item = inventory.find(i => i.name.toLowerCase() === name.toLowerCase());
+        if (!item) { alert('هذا الصنف غير موجود بالمخزن!'); return; }
+
+        const alreadyInCart = cart.filter(c => c.name.toLowerCase() === name.toLowerCase()).reduce((s, c) => s + c.qty, 0);
+        if (item.quantity < (alreadyInCart + qty)) {
+            alert(`الكمية المتاحة غير كافية! المتوفر: ${item.quantity - alreadyInCart}`);
+            return;
+        }
+
+        cart.push({ name: item.name, qty: qty });
+        document.getElementById('outName').value = '';
+        document.getElementById('outQty').value = '';
+        renderCart();
+    };
+
+    window.removeFromCart = function (index) {
+        cart.splice(index, 1);
+        renderCart();
+    };
+
+    function renderCart() {
+        const tbody = document.getElementById('cartTableBody');
+        if (cart.length === 0) { tbody.innerHTML = `<tr><td colspan="3">القائمة فارغة</td></tr>`; return; }
+        tbody.innerHTML = cart.map((item, index) => `
+            <tr>
+                <td>${escapeHtml(item.name)}</td>
+                <td>${item.qty}</td>
+                <td><button onclick="removeFromCart(${index})" style="background:#c0392b;color:white;border:none;border-radius:4px;padding:5px 10px;cursor:pointer;">✕</button></td>
+            </tr>
+        `).join('');
+    }
+
+    window.confirmSale = async function () {
+        if (currentRole !== 'admin') return;
+        const buyer = document.getElementById('buyerName').value.trim();
+        if (!buyer) { alert('أدخل اسم المشتري / الجهة!'); return; }
+        if (cart.length === 0) { alert('القائمة فارغة، أضف أصنافاً أولاً!'); return; }
+
+        toggleLoading(true);
+        try {
+            for (const cartItem of cart) {
+                const item = inventory.find(i => i.name.toLowerCase() === cartItem.name.toLowerCase());
+                if (item) {
+                    await updateDoc(doc(db, 'inventory', item.id), { quantity: increment(-cartItem.qty) });
+                }
+            }
+            await addDoc(collection(db, 'sales'), {
+                buyer, items: cart, date: serverTimestamp(), soldBy: currentUser.uid, soldByName: currentUser.email
+            });
+
+            flashSuccess(`تم تسجيل البيع لـ (${buyer}) بنجاح!`);
+            cart = [];
+            document.getElementById('buyerName').value = '';
+            renderCart();
+        } catch (e) {
+            console.error(e);
+            alert('فشلت عملية الحفظ!');
+        } finally {
+            toggleLoading(false);
+        }
+    };
+</script>
+</body>
+</html>
